@@ -2,25 +2,27 @@
 
 namespace Julijerry\LogAnalyzer\Filament\Server\Pages;
 
-use Filament\Pages\Page;
-use Filament\Facades\Filament;
-use Julijerry\LogAnalyzer\Services\LogAnalyzerService;
-use Filament\Notifications\Notification;
-use Filament\Actions\Action;
 use App\Models\Server;
-use Illuminate\Support\Facades\Http;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Illuminate\Support\Facades\Http;
+use Julijerry\LogAnalyzer\Services\LogAnalyzerService;
+use Throwable;
 
 class LogAnalyzerPage extends Page
 {
-    protected static BackedEnum|string|null $navigationIcon = 'heroicon-o-document-text';
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-document-text';
+
     protected static ?string $navigationLabel = 'Log Analyzer';
 
     protected string $view = 'log-analyzer::filament.server.pages.log-analyzer-page';
 
     protected static ?string $slug = 'log-analyzer';
 
-    public ?string $analysisResult = '';
+    public ?string $analysisResult = null;
 
     public static function getNavigationSort(): ?int
     {
@@ -46,25 +48,47 @@ class LogAnalyzerPage extends Page
 
     public function analyzeLog(): void
     {
-        /** @var Server $server */
+        /** @var Server|null $server */
         $server = Filament::getTenant();
+
+        if (! $server) {
+            Notification::make()
+                ->title('Server not found')
+                ->danger()
+                ->send();
+
+            return;
+        }
 
         try {
             $logs = Http::daemon($server->node)
+                ->timeout(15)
                 ->get("/api/servers/{$server->uuid}/logs")
                 ->throw()
                 ->json('data');
 
-            $logs = is_array($logs) ? implode(PHP_EOL, $logs) : $logs;
+            $logText = is_array($logs) ? implode(PHP_EOL, $logs) : (string) ($logs ?? '');
 
-            $analyzer = new LogAnalyzerService();
-            $this->analysisResult = $analyzer->analyze($logs);
+            if (trim($logText) === '') {
+                $this->analysisResult = null;
+
+                Notification::make()
+                    ->title('No logs available to analyze')
+                    ->body('The server returned an empty log output.')
+                    ->warning()
+                    ->send();
+
+                return;
+            }
+
+            $analyzer = app(LogAnalyzerService::class);
+            $this->analysisResult = $analyzer->analyze($logText);
 
             Notification::make()
                 ->title('Analysis complete')
                 ->success()
                 ->send();
-        } catch (\Exception $exception) {
+        } catch (Throwable $exception) {
             report($exception);
 
             Notification::make()

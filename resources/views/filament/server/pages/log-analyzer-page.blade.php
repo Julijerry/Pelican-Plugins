@@ -1,22 +1,26 @@
 <x-filament-panels::page>
-    <!-- Model selection moved to global settings. -->
-    @if($analysisResult)
-        <x-filament::card class="mt-4">
-            <h2 class="text-lg font-medium text-gray-900 dark:text-white">
-                Analysis Result
-            </h2>
-            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                {{ $analysisResult }}
-            </p>
-        </x-filament::card>
-    @else
-        <x-filament::card class="mt-4">
-            <h2 class="text-lg font-medium text-gray-900 dark:text-white">
-                No analysis yet.
-            </h2>
-            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                Click the "Analyze Log" button to start the analysis.
-            </p>
-        </x-filament::card>
-    @endif
+    <div wire:loading wire:target="analyzeLog" class="w-full">
+        <x-filament::section>
+            <div class="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
+                <x-filament::loading-indicator class="h-5 w-5" />
+                <span>Analyzing server log…</span>
+            </div>
+        </x-filament::section>
+    </div>
+
+    <div wire:loading.remove wire:target="analyzeLog" class="w-full">
+        @if (filled($analysisResult))
+            <x-filament::section heading="Analysis Result">
+                <div class="whitespace-pre-wrap text-sm leading-relaxed text-gray-700 dark:text-gray-200">
+                    {{ $analysisResult }}
+                </div>
+            </x-filament::section>
+        @else
+            <x-filament::section>
+                <div class="text-sm text-gray-500 dark:text-gray-400">
+                    Click <strong>Analyze Log</strong> in the top right to fetch the latest server log and get an AI-powered summary of any crashes or errors.
+                </div>
+            </x-filament::section>
+        @endif
+    </div>
 </x-filament-panels::page>

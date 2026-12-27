@@ -1,0 +1,16 @@
+{
+    "name": "julijerry/pelican-log-analyzer",
+    "description": "Analyzes server crashes and suggests solutions using AI for Pelican Panel.",
+    "type": "library",
+    "license": "GPL-3.0-or-later",
+    "autoload": {
+        "psr-4": {
+            "Julijerry\\LogAnalyzer\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Julijerry"
+        }
+    ]
+}

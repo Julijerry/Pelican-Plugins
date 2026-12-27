@@ -25,7 +25,10 @@ class LogAnalyzerPlugin implements HasPluginSettings, Plugin
         $id = str($panel->getId())->title();
 
         if ($panel->getId() === 'server') {
-            $panel->discoverPages(plugin_path($this->getId(), "src/Filament/$id/Pages"), "Julijerry\\LogAnalyzer\\Filament\\$id\\Pages");
+            $panel->discoverPages(
+                in: plugin_path($this->getId(), "src/Filament/{$id}/Pages"),
+                for: "Julijerry\\LogAnalyzer\\Filament\\{$id}\\Pages",
+            );
         }
     }
 
