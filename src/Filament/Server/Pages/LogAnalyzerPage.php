@@ -24,6 +24,9 @@ class LogAnalyzerPage extends Page
 
     public ?string $analysisResult = null;
 
+    /** @var array{redacted_count: int, filtered: bool, original_lines: int, sent_lines: int}|null */
+    public ?array $analysisMeta = null;
+
     public static function getNavigationSort(): ?int
     {
         $sort = config('log-analyzer.navigation_sort');
@@ -71,6 +74,7 @@ class LogAnalyzerPage extends Page
 
             if (trim($logText) === '') {
                 $this->analysisResult = null;
+                $this->analysisMeta = null;
 
                 Notification::make()
                     ->title('No logs available to analyze')
@@ -82,7 +86,9 @@ class LogAnalyzerPage extends Page
             }
 
             $analyzer = app(LogAnalyzerService::class);
-            $this->analysisResult = $analyzer->analyze($logText);
+            $response = $analyzer->analyzeWithMeta($logText);
+            $this->analysisResult = $response['result'];
+            $this->analysisMeta = $response['meta'];
 
             Notification::make()
                 ->title('Analysis complete')

@@ -5,6 +5,9 @@ Analyze any server log using AI (Google Gemini, OpenAI, Anthropic, or any OpenAI
 ## Features
 - Analyzes server logs directly from the Pelican `server` panel with Gemini, OpenAI, Anthropic Claude, or custom OpenAI-compatible endpoints
 - Returns short, actionable solutions for detected crashes and errors
+- Automatically filters logs to relevant `ERROR`/`WARN`/`Exception`/crash lines with configurable surrounding context
+- Automatically redacts sensitive data (IP addresses, passwords, RCON credentials, tokens, API keys, Discord webhooks, database URLs, and emails) before sending logs to the AI provider
+- Shows a privacy/filter badge summary below each analysis result (lines sent & redacted secret count)
 - Automatically trims oversized logs to the latest 12,000 characters to stay within token limits
 - Sends the Gemini API key via the `x-goog-api-key` header instead of the URL query string
 - Customizable sidebar navigation position via Plugin Settings (Top, After Console, After Files, Bottom, or Custom sort number)
@@ -18,7 +21,8 @@ Analyze any server log using AI (Google Gemini, OpenAI, Anthropic, or any OpenAI
 Configure the plugin directly via the Pelican Panel plugin settings:
 1. Choose your AI provider and enter your API key.
 2. Select your desired AI model (or provide a custom model id / base URL).
-3. **Sidebar Position:** Choose where the Log Analyzer tab should appear in the server sidebar navigation (Top, After Console, After Files, Bottom, or Custom number).
+3. **Privacy & Filtering:** Toggle **Redact Secrets & IPs** and **Filter Relevant Log Context** (with configurable **Context Lines**, default `5`).
+4. **Sidebar Position:** Choose where the Log Analyzer tab should appear in the server sidebar navigation (Top, After Console, After Files, Bottom, or Custom number).
 
 ## Usage
 - Open the **Log Analyzer** tab in your server.

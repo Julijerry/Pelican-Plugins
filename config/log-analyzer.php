@@ -21,6 +21,17 @@ return [
         ? (int) env('LOG_ANALYZER_NAVIGATION_SORT')
         : null,
 
+    // Privacy: mask IP addresses, passwords, tokens, API keys, webhooks, DB URLs, and emails before sending
+    'redact_secrets' => filter_var(env('LOG_ANALYZER_REDACT_SECRETS', true), FILTER_VALIDATE_BOOLEAN),
+
+    // Context filtering: send only ERROR/WARN/Exception/crash lines with surrounding context
+    'filter_context' => filter_var(env('LOG_ANALYZER_FILTER_CONTEXT', true), FILTER_VALIDATE_BOOLEAN),
+
+    // Number of lines before and after each matched error/warning line when context filtering is enabled
+    'context_lines' => env('LOG_ANALYZER_CONTEXT_LINES') !== null && env('LOG_ANALYZER_CONTEXT_LINES') !== ''
+        ? max(0, (int) env('LOG_ANALYZER_CONTEXT_LINES'))
+        : 5,
+
     // Legacy key kept for older installs
     'gemini_api_key' => env('GEMINI_API_KEY'),
 

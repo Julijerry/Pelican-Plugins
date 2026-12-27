@@ -19,33 +19,68 @@ class LogAnalyzerService
 
     protected ?string $baseUrl;
 
-    public function __construct()
+    protected LogSanitizerService $sanitizer;
+
+    public function __construct(?LogSanitizerService $sanitizer = null)
     {
         $this->provider = (string) config('log-analyzer.provider', 'gemini');
         $this->apiKey = config('log-analyzer.api_key') ?: config('log-analyzer.gemini_api_key');
         $this->baseUrl = rtrim((string) config('log-analyzer.base_url', 'https://api.openai.com/v1'), '/');
+        $this->sanitizer = $sanitizer ?? new LogSanitizerService();
     }
 
     public function analyze(string $logContent, ?string $model = null): string
     {
+        return $this->analyzeWithMeta($logContent, $model)['result'];
+    }
+
+    /**
+     * @return array{result: string, meta: array{redacted_count: int, filtered: bool, original_lines: int, sent_lines: int}}
+     */
+    public function analyzeWithMeta(string $logContent, ?string $model = null): array
+    {
+        $emptyMeta = [
+            'redacted_count' => 0,
+            'filtered' => false,
+            'original_lines' => 0,
+            'sent_lines' => 0,
+        ];
+
         if (empty($this->apiKey)) {
-            return 'API key is not configured.';
+            return ['result' => 'API key is not configured.', 'meta' => $emptyMeta];
         }
 
         $modelToUse = $this->resolveModel($model);
         if ($modelToUse === '') {
-            return 'No AI model is configured.';
+            return ['result' => 'No AI model is configured.', 'meta' => $emptyMeta];
         }
 
-        $logTail = $this->truncateInput($logContent);
+        $prepared = $this->sanitizer->prepare(
+            logContent: $logContent,
+            redactSecrets: (bool) config('log-analyzer.redact_secrets', true),
+            filterContext: (bool) config('log-analyzer.filter_context', true),
+            contextLines: (int) config('log-analyzer.context_lines', 5),
+        );
+
+        $logTail = $this->truncateInput($prepared['content']);
         $prompt = "Analyze the following server log. If a crash or error is found, summarize the cause and give a concrete solution in max 5 short sentences. If no crash is found, say so in one sentence. Be brief and direct.\n\n" . $logTail;
 
-        return match ($this->provider) {
+        $result = match ($this->provider) {
             'gemini' => $this->analyzeWithGemini($prompt, $modelToUse),
             'openai', 'openai_compatible' => $this->analyzeWithOpenAI($prompt, $modelToUse),
             'anthropic' => $this->analyzeWithAnthropic($prompt, $modelToUse),
             default => "Unsupported AI provider: {$this->provider}",
         };
+
+        return [
+            'result' => $result,
+            'meta' => [
+                'redacted_count' => $prepared['redacted_count'],
+                'filtered' => $prepared['filtered'],
+                'original_lines' => $prepared['original_lines'],
+                'sent_lines' => $prepared['sent_lines'],
+            ],
+        ];
     }
 
     public function resolveModel(?string $model = null): string

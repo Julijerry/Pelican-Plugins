@@ -7,6 +7,7 @@ use App\Traits\EnvironmentWriterTrait;
 use Filament\Contracts\Plugin;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Panel;
 use Filament\Schemas\Components\Utilities\Get;
@@ -49,6 +50,9 @@ class LogAnalyzerPlugin implements HasPluginSettings, Plugin
             'custom_model' => config('log-analyzer.custom_model'),
             'navigation_position' => $this->resolveNavigationPosition($currentSort),
             'navigation_sort' => $currentSort,
+            'redact_secrets' => (bool) config('log-analyzer.redact_secrets', true),
+            'filter_context' => (bool) config('log-analyzer.filter_context', true),
+            'context_lines' => (int) config('log-analyzer.context_lines', 5),
         ];
     }
 
@@ -135,6 +139,27 @@ class LogAnalyzerPlugin implements HasPluginSettings, Plugin
                 ->visible(fn (Get $get) => ($get('navigation_position') ?? '') === 'custom')
                 ->required(fn (Get $get) => ($get('navigation_position') ?? '') === 'custom')
                 ->default(fn () => config('log-analyzer.navigation_sort')),
+
+            Toggle::make('redact_secrets')
+                ->label('Redact Secrets & IPs')
+                ->helperText('Automatically mask IP addresses, passwords, RCON credentials, tokens, API keys, webhooks, DB URLs, and emails before sending logs to the AI provider.')
+                ->default(fn () => (bool) config('log-analyzer.redact_secrets', true)),
+
+            Toggle::make('filter_context')
+                ->label('Filter Relevant Log Context')
+                ->helperText('Send only ERROR, WARN, Exception, and crash lines with surrounding context lines instead of the full log.')
+                ->live()
+                ->default(fn () => (bool) config('log-analyzer.filter_context', true)),
+
+            TextInput::make('context_lines')
+                ->label('Context Lines')
+                ->helperText('Number of lines before and after each matched error/warning line to include (0–50).')
+                ->numeric()
+                ->minValue(0)
+                ->maxValue(50)
+                ->visible(fn (Get $get) => (bool) ($get('filter_context') ?? true))
+                ->required(fn (Get $get) => (bool) ($get('filter_context') ?? true))
+                ->default(fn () => (int) config('log-analyzer.context_lines', 5)),
         ];
     }
 
@@ -165,6 +190,9 @@ class LogAnalyzerPlugin implements HasPluginSettings, Plugin
             'LOG_ANALYZER_MODEL' => $model,
             'LOG_ANALYZER_CUSTOM_MODEL' => $customModel ?? '',
             'LOG_ANALYZER_NAVIGATION_SORT' => $navigationSort !== null ? (string) $navigationSort : '',
+            'LOG_ANALYZER_REDACT_SECRETS' => ! empty($data['redact_secrets']) ? 'true' : 'false',
+            'LOG_ANALYZER_FILTER_CONTEXT' => ! empty($data['filter_context']) ? 'true' : 'false',
+            'LOG_ANALYZER_CONTEXT_LINES' => (string) max(0, min(50, (int) ($data['context_lines'] ?? 5))),
         ];
 
         if (($data['provider'] ?? '') === 'openai_compatible') {
